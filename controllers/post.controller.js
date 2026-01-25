@@ -1,12 +1,25 @@
 const Post = require("../models/Post");
 
-exports.createPost = async (req, res) => {
+createPost = async (req, res) => {
   try {
-    const { title, summary, content, cover } = req.body;
+    console.log("BODY:", req.body);
+    console.log("FILE:", req.file);
+    console.log("AUTHOR:", req.authorId);
+
+    const { title, summary, content } = req.body;
     const authorId = req.authorId;
-    if (!title || !summary || !content || !cover) {
+
+    const cover = req.coverUrl;
+
+    if (!title || !summary || !content) {
       return res.status(400).json({
-        message: "title, summary, content, cover are required!!",
+        message: "title, summary, content are required",
+      });
+    }
+
+    if (!cover) {
+      return res.status(400).json({
+        message: "cover image is required",
       });
     }
 
@@ -17,22 +30,22 @@ exports.createPost = async (req, res) => {
       cover,
       author: authorId,
     });
-    // เช็คเพราะ จะได้ แก้บัคได้ง่าย ว่าผิดพลาดตรงไหน จะได้ไม่ต้องส่งให้ catch หมด
-    if (!post) {
-      return res.status(500).send({
-        message: "Cannot create a new post",
-      });
-    }
+
     res.json({
       message: "Post Created Successfully.",
       post,
     });
   } catch (error) {
-    return res.status(500).json({ msg: "Server error at create post", error });
+    console.error(error);
+    return res.status(500).json({
+      msg: "Server error at create post",
+      error: error.message,
+    });
   }
 };
 
-exports.getAll = async (req, res) => {
+
+getAll = async (req, res) => {
   try {
     // populate คือการ join table
     // -1 revert
@@ -55,7 +68,7 @@ exports.getAll = async (req, res) => {
   }
 };
 
-exports.getById = async (req, res) => {
+getById = async (req, res) => {
   try {
     const { id } = req.params;
     if (!id) {
@@ -73,7 +86,7 @@ exports.getById = async (req, res) => {
   }
 };
 
-exports.getByAuthorId = async (req, res) => {
+getByAuthorId = async (req, res) => {
   try {
     const { id } = req.params;
     if (!id) {
@@ -95,23 +108,34 @@ exports.getByAuthorId = async (req, res) => {
   }
 };
 
-exports.updateById = async (req, res) => {
+updateById = async (req, res) => {
   try {
     const { id } = req.params;
     const authorId = req.authorId;
+
+    const { title, summary, content } = req.body || {};
+    const coverUrl = req.coverUrl; //  ใช้ตัวนี้
+
     if (!id) {
-      return res.status(400).json({ message: "id and authorId are required!" });
+      return res.status(400).json({ message: "id is required" });
     }
 
-    const { title, summary, content, cover } = req.body;
-    // ถ้า “ไม่มีค่าเลยสัก field เดียว” → ให้ error
-    if (!title || !summary || !content || !cover) {
-      return res.status(400).json({ message: "at all field is required" });
+    if (!title && !summary && !content && !coverUrl) {
+      return res
+        .status(400)
+        .json({ message: "at least one field is required" });
     }
+
+    const updatedData = {
+      ...(title && { title }),
+      ...(summary && { summary }),
+      ...(content && { content }),
+      ...(coverUrl && { cover: coverUrl }), // ✅ เก็บ URL
+    };
 
     const updated = await Post.findOneAndUpdate(
       { _id: id, author: authorId },
-      { title, summary, content, cover },
+      updatedData,
       { new: true }
     );
 
@@ -119,16 +143,23 @@ exports.updateById = async (req, res) => {
       return res.status(404).json({ message: "Post not found" });
     }
 
-    res.json({ message: "Post Updated Successfully!" });
+    res.json({
+      message: "Post Updated Successfully!",
+      post: updated,
+    });
   } catch (error) {
-    console.log(error);
-    return res
-      .status(500)
-      .json({ message: "Server error at update by id", error: error });
+    console.error(error);
+    res.status(500).json({
+      message: "Server error at update by id",
+      error: error.message,
+    });
   }
 };
 
-exports.patchById = async (req, res) => {
+
+
+
+patchById = async (req, res) => {
   try {
     const { id } = req.params;
     const authorId = req.authorId;
@@ -163,7 +194,7 @@ exports.patchById = async (req, res) => {
   }
 };
 
-exports.deleteById = async (req, res) => {
+deleteById = async (req, res) => {
   try {
     const { id } = req.params;
     const authorId = req.authorId;
@@ -181,3 +212,5 @@ exports.deleteById = async (req, res) => {
     return res.status(500).json({ message: "Server error at delete by id" });
   }
 };
+
+module.exports = { createPost, getAll, getById, getByAuthorId, updateById, deleteById, patchById };

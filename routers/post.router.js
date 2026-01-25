@@ -1,7 +1,7 @@
 const express = require("express");
+const multer = require("multer");
 const router = express.Router();
-const postController = require("../controllers/post.controller");
-const authJWT = require("../")
+const { uploadToFirebase,upload } = require("../middlewares/fire.middleware");
 
 const {
   createPost,
@@ -16,11 +16,14 @@ const {
 const { verifyToken } = require("../middlewares/authJWT.middleware");
 
 // http://localhost:5000/api/v1/post
-router.post("/", verifyToken, createPost);
+router.post("/", verifyToken, upload,
+  uploadToFirebase, createPost);
 router.get("/", getAll);
-router.get("/:id", getById);
 router.get("/author/:id", getByAuthorId);
-router.put("/:id", verifyToken, updateById);
+router.get("/:id", getById);
+
+router.put("/:id", verifyToken, upload,
+  uploadToFirebase, updateById);
 router.patch("/:id", verifyToken, patchById);
 router.delete("/:id", verifyToken, deleteById);
 
